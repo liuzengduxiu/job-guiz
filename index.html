@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测测你的职场人格</title>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <style>
+        :root { --primary: #2c3e50; --accent: #3498db; }
+        body { font-family: 'PingFang SC', sans-serif; background: #f0f2f5; color: var(--primary); line-height: 1.6; padding: 20px; }
+        .card { max-width: 600px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 15px; shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .question { margin-bottom: 25px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+        .options { display: flex; justify-content: space-between; margin-top: 10px; }
+        .option-item { text-align: center; flex: 1; }
+        button { width: 100%; padding: 15px; background: var(--accent); color: white; border: none; border-radius: 8px; font-size: 18px; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #2980b9; }
+        #result-page { display: none; text-align: center; }
+        .gold-text { color: #d4af37; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="card" id="quiz-page">
+    <h2 style="text-align:center;">测测你的职场人格</h2>
+    <p style="font-size: 0.9em; color: #666;">* 本测验由应用心理专业学生编制，旨在探讨工作意义感。数据仅供学术研究。人格画像结果仅供娱乐</p>
+    <hr>
+    <form id="quiz-form"></form>
+<div class="question" style="border-top: 2px solid var(--accent); padding-top: 20px;">
+    <p><b>26. 你的工作年限是？</b></p>
+    <select name="work_years" id="work_years" style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc;">
+        <option value="">请选择...</option>
+        <option value="0">没有工作过</option>
+        <option value="1">1 年以内</option>
+        <option value="2">1-2 年</option>
+        <option value="3">2-3 年</option>
+        <option value="4">3-4 年</option>
+        <option value="5">4-5 年</option>
+        <option value="6">5-6 年</option>
+        <option value="7">6-7 年</option>
+        <option value="8">7-8 年</option>
+        <option value="9">8-9 年</option>
+        <option value="10">9-10 年</option>
+        <option value="10-12">10 - 12 年</option>
+        <option value="12-15">12 - 15 年</option>
+        <option value="15-20">15 - 20 年</option>
+        <option value="20-25">20 - 25 年</option>
+        <option value="25-30">25 - 30 年</option>
+        <option value="30+">30 年以上</option>
+    </select>
+</div>
+    <button type="button" onclick="submitQuiz()">查看我的职场画像</button>
+</div>
+
+<div class="card" id="result-page">
+    <h2 id="persona-name"></h2>
+    <img id="persona-img" src="" style="width: 100%; border-radius: 12px; margin: 15px 0; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+    <p id="persona-quote" style="font-style: italic; color: #555;"></p>
+    <div id="persona-desc" style="text-align: left; margin-top: 20px; background: #f9f9f9; padding: 15px; border-radius: 8px;"></div>
+    <button onclick="location.reload()" style="margin-top:20px; background:#95a5a6;">重新测试</button>
+</div>
+
+<script>
+    // 初始化 EmailJS (你需要去 emailjs.com 注册个免费账号获取 Public Key)
+    emailjs.init("R8ej1lsT7TLwWrZav"); 
+
+    const questions = [
+        /* 维度1: 内在价值 */
+        { id: 1, text: "我觉得我的工作是我生活中很有意义的一部分。", dim: 1 },
+        { id: 2, text: "我在工作中能发挥出我的潜力和特长。", dim: 1 },
+        { id: 3, text: "工作带给我的成就感是其他事情难以替代的。", dim: 1 },
+        { id: 4, text: "我希望通过工作为社会做出一些贡献。", dim: 1 },
+        { id: 5, text: "即使没有经济压力，我也愿意从事我现在（或类似）的工作。", dim: 1 },
+        /* 维度2: 工具动机 */
+        { id: 6, text: "我工作纯粹是为了赚钱生存，没有别的理由。", dim: 2 },
+        { id: 7, text: "如果中了大奖，我会立刻辞职，再也不工作。", dim: 2 },
+        { id: 8, text: "谈理想太虚，我最关心的只有每月的工资条和年终奖。", dim: 2 },
+        { id: 9, text: "工作对我来说仅仅是换取休息时间的“门票”。", dim: 2 },
+        { id: 10, text: "下班那一刻才是我真正生活的开始，上班只是在消耗生命。", dim: 2 },
+        /* 维度3: 职业替代 */
+        { id: 11, text: "如果能从事我真正感兴趣的领域，我会非常有干劲。", dim: 3 },
+        { id: 12, text: "我相信通过有意义的劳动可以实现人生价值，只是目前的环境限制了我。", dim: 3 },
+        { id: 13, text: "我理想中的状态是能够投身于一项热爱的职业，而非彻底无所事事。", dim: 3 },
+        { id: 14, text: "我讨厌的是现在的岗位/行业，而不是“工作”这件事本身。", dim: 3 },
+        { id: 15, text: "我依然渴望在某个领域获得成就感和专业认可。", dim: 3 },
+        /* 维度4: 情境阻碍 */
+        { id: 16, text: "繁琐的流程和不合理的考核磨灭了我对工作的热情。", dim: 4 },
+        { id: 17, text: "如果能有更合理的工作时长和强度，我其实愿意投入更多精力。", dim: 4 },
+        { id: 18, text: "职场中的人际内耗（如领导风格、同事关系）比工作任务本身更让我疲惫。", dim: 4 },
+        { id: 19, text: "我现在的消极状态主要是为了抗议过度竞争（内卷），而非本性懒散。", dim: 4 },
+        { id: 20, text: "如果换一个工作环境或行业，我相信我会重新焕发动力。", dim: 4 },
+        /* 维度5: 本质退缩 */
+        { id: 21, text: "我真心向往那种不需要承担任何社会责任、完全闲散的生活。", dim: 5 },
+        { id: 22, text: "对我来说，工作仅仅是维持基本生存的“必要之恶”。", dim: 5 },
+        { id: 23, text: "我对任何形式的奋斗、职业晋升或社会认同都提不起兴趣。", dim: 5 },
+        { id: 24, text: "我认为所谓的“事业心”本质上是对生活自由的一种枷锁。", dim: 5 },
+        { id: 25, text: "哪怕是我最感兴趣的事情，一旦变成必须打卡的“职业”，我也会立刻想逃避。", dim: 5 }
+        // 注意：此处应填入全部25道题， dim 分别对应 1-5 维度
+    ];
+
+    // 渲染题目
+    const form = document.getElementById('quiz-form');
+    questions.forEach(q => {
+        const qDiv = document.createElement('div');
+        qDiv.className = 'question';
+        qDiv.innerHTML = `<p>${q.id}. ${q.text}</p>
+            <div class="options">
+                ${[1, 2, 3, 4, 5].map(v => {
+                     let label = '';
+                     if(v === 1) label = '非常不认同';
+                     if(v === 2) label = '比较不认同';
+                     if(v === 3) label = '不确定/中立';
+                     if(v === 4) label = '比较认同';
+                     if(v === 5) label = '非常认同';
+                     return `
+                          <div class="option-item">
+                          <input type="radio" name="q${q.id}" value="${v}" required><br>
+                          <span style="font-size: 10px;">${label}</span><br>${v}
+                          </div>`;
+               }).join('')}
+            </div>`;
+        form.appendChild(qDiv);
+    });
+
+    function submitQuiz() {
+        const formData = new FormData(document.getElementById('quiz-form'));
+        let rawAnswers = {};
+        let scores = { 1:0, 2:0, 3:0, 4:0, 5:0 };
+        let totalCount = 0;
+
+        const workYearsSelect = document.getElementById('work_years');
+        const workYearsValue = workYearsSelect.value;
+        if(!workYearsValue) { alert("请选择您的工作年限！"); return; }
+
+        // 计算各维度得分
+        questions.forEach(q => {
+            let val = parseInt(formData.get(`q${q.id}`));
+            if(val) { scores[q.dim] += val; 
+            totalCount++; 
+            rawAnswers[`Q${q.id}`] = val; 
+            }
+        });
+
+        if(totalCount < questions.length) { alert("请完成所有题目再提交哦！"); return; }
+
+        // 计算结果并判定 7 种人格
+        const persona = judgePersona(scores);
+        
+        // 展示结果
+        document.getElementById('quiz-page').style.display = 'none';
+        const resPage = document.getElementById('result-page');
+        resPage.style.display = 'block';
+        document.getElementById('persona-name').innerText = `你的画像：${persona.name}`;
+        document.getElementById('persona-img').src = persona.img;
+        document.getElementById('persona-quote').innerText = `“${persona.quote}”`;
+        document.getElementById('persona-desc').innerText = persona.desc;
+
+        const finalData = {
+            "维度得分": scores,      // 方便你快速看维度
+            "原始答卷": rawAnswers   // 这里就是你要的每道题的分数
+        };
+
+        // 发送数据到你的邮箱 (EmailJS)
+        emailjs.send("service_e5kh9su", "template_7j9l3cg", {
+            persona: persona.name,
+            work_years: workYearsValue,
+            score_details: JSON.stringify(finalData),
+            timestamp: new Date().toLocaleString(),
+            raw_data: "用户已完成测试"
+        })
+        .then(function(response) {
+               console.log('✅ 发送成功!', response.status, response.text);
+               alert('测试结果已生成，数据发送成功！');
+        }, function(error) {
+            console.error('❌ 发送失败...', error);
+            alert('数据发送失败，请打开控制台(F12)查看具体错误信息：' + JSON.stringify(error));
+        });
+    }
+
+    function judgePersona(s) {
+        // 计算均分 (假设每维度5题)
+        const avg = (dim) => s[dim] / 5;
+
+        if (avg(1) >= 4 && avg(5) >= 4) return { name: "间歇性奋斗者",img: "https://i.imgs.ovh/2026/01/06/yy8fIa.jpeg",quote: "白天热血满格，深夜怀疑人生。", desc: "你的灵魂里住着两个小人，这种矛盾说明你从未放弃追求。你的灵魂深处正上演着一场宏大的拔河比赛，一边是渴望卓越、渴望被社会看见的热血理想，一边是精疲力竭、想要逃离一切竞争的疲惫本能。这种“想努力却想躺下，想进取却想归隐”的反复横跳，让你常常陷入某种认知失调的内耗，但请你明白，这种挣扎恰恰证明了你生命力的顽强。你从未真正放弃对美好事物的追求，只是你还在寻找一种能让你的雄心壮志与身体承受力达成和解的中间道路，这种矛盾感正是你通往成熟的必经之路。" };
+        if (avg(5) >= 4) return { name: "世外仙人", img:"https://i.imgs.ovh/2026/01/06/yy8c9e.jpeg",quote: "内卷的镰刀割不到躺平的我。", desc: "你已看透虚妄，真心向往纯粹的自由闲适。你已经提前进入了某种生命的大觉醒状态，彻底从“社会时钟”的钟摆中跳脱了出来，成为了一个纯粹的低欲望归隐者。对你而言，所谓的职业头衔、社会地位或财富积累，不过是一场充满虚妄的幻觉，唯有此时此刻的内心安宁与全然的闲适才是真实不虚的。你选择了一种极简且轻盈的生活方式，以一种近乎“局外人”的清醒对抗着现代社会的喧嚣，内卷的镰刀永远无法伤及一个已经决定在精神上归隐于山川湖海的灵魂。" };
+        if (avg(1) >= 4.5) return { name: "热血卷王", img:"https://i.imgs.ovh/2026/01/06/yy8OnM.jpeg",quote: "我命由我不由天。", desc: "工作是你的自我延伸，你天生自带发动机。你是一个天生自带“燃点”的职场理想主义者，工作在你眼中绝非简单的谋生手段，而是自我意志的延伸和生命价值的试验场。你内心深处那股不熄的心火让你即便在疲惫时，只要嗅到挑战或成就的信号，便能立刻切换回高能模式。这种对卓越的本能渴望让你在人群中闪闪发光，但也请记得，偶尔关掉发动机去看看路边的风景，并不会削弱你的光芒，反而能让你走得更远。" };
+        if (avg(4) >= 4) return { name: "脆皮打工人", img:"https://i.imgs.ovh/2026/01/06/yy8jvh.jpeg",quote: "如果不躺下，我真的会碎掉。", desc: "你的躺平是自我防御，是被不合理环境磨损后的自救。你现在的“躺平”其实是一场温柔而无声的心理自救，是你为了不让自己在不合理的内耗与高压中彻底碎裂而穿上的软盔甲。你曾是一个眼里有光、甚至也想过要拼尽全力的好少年，但现实环境的人际杂音与制度磨损逐渐消耗了你的灵气，让你学会了用最低能耗的模式来应对生活。请不要因此苛责自己的消极，这种状态是你敏锐的直觉在保护你的核心系统不至于崩溃，此时的停顿是为了未来有一天能以更完整的姿态重新出发。" };
+        if (avg(3) >= 4) return { name: "灵魂跳槽家", img:"https://i.imgs.ovh/2026/01/06/yy8ZBr.jpeg",quote: "身在曹营心在汉。", desc: "你不是讨厌工作，只是这份工作配不上你的灵魂。你目前正处于一种“身在曹营心在汉”的灵魂游离态，这并非因为你失去了工作的热情，而是因为你现在的环境已承载不下你的野心与才华。你像是一个在错位的感情里苦苦支撑的守望者，表面上在按部就班，实则内心早已千帆过尽，在每一个深夜秘密勾勒着属于新赛道的蓝图。你缺少的不是执行力，而是一块能让你真正扎根并呼吸的土壤，只要那个契机出现，你定会展现出惊人的爆发力，去追寻那份能让你的灵魂颤动的职业归宿。" };
+        if (avg(2) >= 4) return { name: "人间清醒", img:"https://i.imgs.ovh/2026/01/06/yy8vZt.jpeg",quote: "只要工资发得稳，我是公司铁齿轮。", desc: "务实是你的底色，工作对你而言是精准的价值交换。你是一个极度务实的现实主义者，拥有着让人钦佩的职业素养和边界感，工作对你而言是一场清清楚楚、等价交换的商业契约。你既不会为了虚无缥缈的理想而自我感动，也不会因为一时的环境恶劣而自怨自艾，只要账单能准时支付，你就是这个社会里最稳定、最可靠的基石。这种对工作价值的去神圣化，让你拥有了远超他人的心理韧性，你能够清醒地在下班那一刻切换掉职场面具，回到那个真正属于你自己的、真实而具体的现实世界。" };
+        
+        return { name: "平衡达人",img:"https://i.imgs.ovh/2026/01/06/yy8yVx.jpeg", quote: "到点下班，是对世界最大的温柔。", desc: "你是职场里的端水大师，清醒地保持着工作与生活的界限。你是一个深谙“中庸之道”的职场冲浪者，在生活的海浪面前，你既不盲目挑战风暴，也不会任由自己沉入海底，而是精准地在每一个浪尖保持着优雅的平衡。你既能以专业态度完成每一份交付，也能在到点下班时毫无负担地转身离开，不让职场的焦虑侵蚀生活的一分一毫。你拥有一种难得的松弛感，这种清醒的平衡感是你对抗这个焦虑时代的终极武器，让你在这个浮躁的世界里，依然能像个自由人一样呼吸和生活。" };
+    }
+</script>
+</body>
+</html>
